@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login</title><link rel="stylesheet" href="/styles.css"></head><body>
+<nav class="nav"><div class="brand">ReVive Store</div><div class="nav-links"><a href="/">Home</a><a href="/cart.html">Cart</a></div></nav>
+<main class="container">
+  <h1 class="title">Login</h1>
+  <form id="login-form" class="card" style="max-width:480px">
+    <label>Email</label><input id="email" name="email" required>
+    <label>Password</label><input id="password" type="password" name="password" required>
+    <div style="margin-top:12px"><button class="btn" type="submit">Login</button> <a href="/signup.html" class="btn ghost">Signup</a></div>
+    <div id="err" style="color:red;margin-top:8px"></div>
+  </form>
+</main>
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const res = await fetch('/api/auth/login', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email, password })
+  });
+  const j = await res.json();
+  if (res.ok){ localStorage.setItem('token', j.token); alert('Logged in'); location.href = '/'; }
+  else { document.getElementById('err').textContent = j.message || 'Failed'; }
+});
+</script>
+</body></html>

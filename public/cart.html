@@ -1,0 +1,69 @@
+<!doctype html>
+<html><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cart - Simple E-Commerce</title>
+  <link rel="stylesheet" href="/styles.css">
+</head><body>
+<nav class="nav"><div class="brand">ReVive Store</div><div class="nav-links"><a href="/">Home</a><a href="/cart.html">Cart</a><a href="/login.html" id="login-link">Login</a></div></nav>
+<main class="container">
+  <h1 class="title">Your Cart</h1>
+  <div id="cart-contents"></div>
+  <div style="margin-top:18px"><button id="checkout" class="btn">Checkout</button></div>
+  <div id="msg" style="margin-top:12px;color:green"></div>
+</main>
+<script>
+const apiBase = '/api';
+function getCart(){ try{ return JSON.parse(localStorage.getItem('cart')||'[]'); }catch(e){return[];} }
+function saveCart(c){ localStorage.setItem('cart', JSON.stringify(c)); render(); }
+function render(){
+  const el = document.getElementById('cart-contents');
+  const cart = getCart();
+  if (!cart.length){ el.innerHTML = '<p>Your cart is empty.</p>'; return; }
+  let html = '<div style="display:flex;flex-direction:column;gap:12px">';
+  let total = 0;
+  cart.forEach((it,idx)=>{
+    total += it.price * it.qty;
+    html += `<div class="card" style="display:flex;gap:12px;align-items:center">
+      <img src="${it.image||'https://via.placeholder.com/120'}" style="width:120px;height:80px;object-fit:cover;border-radius:8px">
+      <div style="flex:1">
+        <div style="font-weight:600">${it.name}</div>
+        <div class="small">₹${it.price.toFixed(2)} x ${it.qty}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn" onclick="changeQty(${idx},1)">+</button>
+        <button class="btn ghost" onclick="changeQty(${idx},-1)">-</button>
+        <button class="btn ghost" onclick="removeItem(${idx})">Remove</button>
+      </div>
+    </div>`;
+  });
+  html += `</div><div style="margin-top:12px;font-weight:700">Total: ₹${total.toFixed(2)}</div>`;
+  el.innerHTML = html;
+}
+function changeQty(i,delta){
+  const cart = getCart();
+  cart[i].qty += delta;
+  if (cart[i].qty <= 0) cart.splice(i,1);
+  saveCart(cart);
+}
+function removeItem(i){
+  const cart = getCart(); cart.splice(i,1); saveCart(cart);
+}
+
+document.getElementById('checkout').addEventListener('click', async ()=>{
+  const token = localStorage.getItem('token');
+  if (!token){ location.href = '/login.html'; return; }
+  const cart = getCart();
+  if (!cart.length) return alert('Cart empty');
+  const items = cart.map(c=>({ productId:c.productId, qty:c.qty }));
+  const res = await fetch(apiBase + '/cart/checkout', {
+    method:'POST', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token },
+    body: JSON.stringify({ items })
+  });
+  const j = await res.json();
+  if (res.ok){ document.getElementById('msg').textContent = 'Order placed!'; localStorage.removeItem('cart'); render(); }
+  else alert(j.message || 'Checkout failed');
+});
+
+render();
+</script>
+</body></html>
